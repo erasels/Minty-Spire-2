@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Runs;
 using MintySpire2.MintySpire2Code;
 using MintySpire2.MintySpire2Code.config;
+using MintySpire2.MintySpire2Code.util;
 
 namespace MintySpire2.MintySpire2Code.relicreminders.endturnbutton;
 
@@ -49,7 +50,7 @@ public static class EndTurnRelicReminderService
         var reminders = new List<RelicModel>(2);
         foreach (var relic in me.Relics)
         {
-            if (!relic.IsMelted && ReminderRules.TryGetValue(relic.GetType(), out var rule) && rule(relic, me))
+            if (!Wiz.IsDisabled(relic) && ReminderRules.TryGetValue(relic.GetType(), out var rule) && rule(relic, me))
                 reminders.Add(relic);
         }
 

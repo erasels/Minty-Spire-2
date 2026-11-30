@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Runs;
 using MintySpire2.MintySpire2Code;
 using MintySpire2.MintySpire2Code.config;
+using MintySpire2.MintySpire2Code.util;
 
 namespace MintySpire2.MintySpire2Code.relicreminders.cardoverlay;
 
@@ -73,7 +74,7 @@ public static class CardOverlayService
 
         foreach (var relic in me.Relics)
         {
-            if (relic.IsMelted) continue;
+            if (Wiz.IsDisabled(relic)) continue;
             if (_relicRules.TryGetValue(relic.GetType(), out var rule) && rule(relic, card))
                 icons.Add(relic.Icon);
         }

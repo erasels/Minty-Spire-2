@@ -132,7 +132,7 @@ public static class RestHPRender
         var healedHp = Math.Min(maxHp, currentHp + Math.Max(0, healInt));
 
         // Stone Humidifier heals by giving max hp after rest
-        foreach (var relic in player.Relics.OfType<StoneHumidifier>().Where(r => !r.IsMelted))
+        foreach (var relic in player.Relics.OfType<StoneHumidifier>().Where(r => !Wiz.IsDisabled(r)))
             healedHp += (int)Math.Floor(relic.DynamicVars.MaxHp.BaseValue);
 
         extra.Text = $"HP: {currentHp} → {healedHp}";
@@ -147,10 +147,11 @@ public static class RestHPRender
     private static decimal ApplyRelicHealModifiers(Player player, decimal baseAmount)
     {
         var amount = baseAmount;
-        var relics = player.Relics.Where(r => !r.IsMelted).ToList();;
+        var relics = player.Relics.Where(r => !Wiz.IsDisabled(r)).ToList();;
 
         // Basically regal pillow
-        foreach (var relic in relics) amount = relic.ModifyRestSiteHealAmount(player.Creature, amount);
+        foreach (var relic in relics) 
+            amount = relic.ModifyRestSiteHealAmount(player.Creature, amount);
 
         return amount;
     }

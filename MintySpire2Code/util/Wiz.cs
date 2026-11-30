@@ -33,4 +33,6 @@ public class Wiz
     {
         return CombatManager.Instance.IsInProgress;
     }
+
+    public static bool IsDisabled(RelicModel relic) => relic.IsUsedUp || relic.IsMelted;
 }
