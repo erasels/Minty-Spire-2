@@ -14,6 +14,7 @@ Successor of the StS1 mod with the same name. This is a compilation of small qua
 - Make History Course pulse and display a card tooltip (kiooeht)
 - Display relics near the end turn button if they would trigger if you end your turn now
 - Shows what relics affect a rest site option
+- Shows applicable relics in card rewards, e.g. Bing Bong
 
 ### Other
 - Heal preview above the rest button at rest sites
