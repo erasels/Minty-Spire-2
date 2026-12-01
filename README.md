@@ -24,7 +24,7 @@ Successor of the StS1 mod with the same name. This is a compilation of small qua
 - Make torches clickable to extiguish and light them (cany0udance)
 - Make's the Pael's Eye relic look at the mouse cursor (mangochicken)
 - Toggle common keyword tooltips
-- Highlight names of enchanted cards (Plüschgiraffe)
+- Highlight modified card names (enchantments, granted keywords, or added Replay) (Plüschgiraffe)
 - Click map legend icons to toggle persistent highlights for each room type
 - Display the shop card removal cost in deck view
 

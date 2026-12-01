@@ -8,7 +8,7 @@ using MegaCrit.Sts2.Core.Nodes.Cards;
 
 namespace MintySpire2.MintySpire2Code.config;
 
-internal partial class EnchantedCardPreview : Control
+internal partial class ModifiedCardPreview : Control
 {
     private const float PreviewScale = 0.80f;
     private const float PreviewVerticalPadding = 20f;
@@ -19,7 +19,7 @@ internal partial class EnchantedCardPreview : Control
     private bool _previousHighlightEnabled = Config.HighlightEnchants;
     private bool _isFirstProcessPass = true;
 
-    public EnchantedCardPreview()
+    public ModifiedCardPreview()
     {
         MouseFilter = MouseFilterEnum.Ignore;
         SizeFlagsHorizontal = SizeFlags.Fill | SizeFlags.Expand;

@@ -1,4 +1,4 @@
-﻿using BaseLib.Config;
+using BaseLib.Config;
 using Godot;
 
 namespace MintySpire2.MintySpire2Code.config;
@@ -31,6 +31,8 @@ public class Config : SimpleModConfig
     public static bool ShowCardRemovalCost { get; set; } = true;
     public static bool StickyMapLegendHighlights { get; set; } = true;
     public static bool EnableJokes { get; set; } = true;
+    
+    // Should be renamed to Modified Cards but that would reset the config so keeping it as is
     public static bool HighlightEnchants { get; set; } = true;
     [ConfigVisibleIf(nameof(HighlightEnchants))]
     [ConfigColorPicker(EditAlpha = false)]
@@ -43,7 +45,7 @@ public class Config : SimpleModConfig
     {
         MintyInit.Logger.Info("Setting up SimpleModConfig " + GetType().FullName);
         GenerateOptionsForAllProperties(optionContainer);
-        optionContainer.AddChild(new config.EnchantedCardPreview());
+        optionContainer.AddChild(new ModifiedCardPreview());
         AddRestoreDefaultsButton(optionContainer);
         SetupFocusNeighbors(optionContainer);
     }
