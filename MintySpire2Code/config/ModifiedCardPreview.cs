@@ -1,4 +1,5 @@
 using Godot;
+using MintySpire2.MintySpire2Code.util;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Models;
@@ -43,8 +44,7 @@ internal partial class ModifiedCardPreview : Control
         CardCmd.Enchant<Sharp>(card, 1m);
         if (upgraded)
         {
-            card.UpgradeInternal();
-            card.FinalizeUpgradeInternal();
+            CompatHelper.UpgradeAndFinalize(card);
         }
 
         var node = NCard.Create(card);

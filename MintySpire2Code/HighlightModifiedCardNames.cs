@@ -1,4 +1,5 @@
 using Godot;
+using MintySpire2.MintySpire2Code.util;
 using HarmonyLib;
 using MegaCrit.Sts2.addons.mega_text;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -135,8 +136,7 @@ internal static class HighlightModifiedCardNames
                 upgraded = baseline.ToMutable();
                 for (var i = 0; i < card.CurrentUpgradeLevel; i++)
                 {
-                    upgraded.UpgradeInternal();
-                    upgraded.FinalizeUpgradeInternal();
+                    CompatHelper.UpgradeAndFinalize(upgraded);
                 }
 
                 UpgradedDefaults.Add(key, upgraded);
