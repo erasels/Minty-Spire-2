@@ -1,4 +1,5 @@
 using BaseLib.Config;
+using BaseLib.Config.UI;
 using Godot;
 
 namespace MintySpire2.MintySpire2Code.config;
@@ -43,10 +44,43 @@ public class Config : SimpleModConfig
     
     public override void SetupConfigUI(Control optionContainer)
     {
-        MintyInit.Logger.Info("Setting up SimpleModConfig " + GetType().FullName);
-        GenerateOptionsForAllProperties(optionContainer);
-        optionContainer.AddChild(new ModifiedCardPreview());
+        MintyInit.Logger.Debug("Setting up SimpleModConfig " + GetType().FullName);
+        // Put both pickers on one row since they change the same card title
+        // Doing this before adding them to the tree so BaseLib keeps the color change signals connected
+        var options = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        options.AddThemeConstantOverride("separation", optionContainer.GetThemeConstant("separation"));
+        GenerateOptionsForAllProperties(options);
+        
+        var textRow = options.GetNode<NConfigOptionRow>("%" + nameof(HighlightEnchantsColor));
+        var outlineRow = options.GetNode<NConfigOptionRow>("%" + nameof(HighlightEnchantsOutlineColor));
+        var section = textRow.GetParent();
+        var divider = section.GetChild<Control>(textRow.GetIndex() + 1);
+        var colors = new HBoxContainer();
+        
+        section.AddChild(colors);
+        section.MoveChild(colors, textRow.GetIndex());
+        textRow.Reparent(colors, false);
+        divider.Reparent(colors, false);
+        divider.CustomMinimumSize = new Vector2(2, 0);
+        outlineRow.Reparent(colors, false);
+        foreach (var row in new[] { textRow, outlineRow })
+        {
+            row.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            row.SettingControl.CustomMinimumSize = new Vector2(64, 64);
+        }
+        
+        // Modified (+ Upgraded) Card preview
+        var preview = new ModifiedCardPreview { Visible = HighlightEnchants };
+        colors.Visible = preview.Visible;
+        preview.VisibilityChanged += () => colors.Visible = preview.Visible;
+        section.AddChild(preview);
+        
+        optionContainer.AddChild(options);
         AddRestoreDefaultsButton(optionContainer);
         SetupFocusNeighbors(optionContainer);
+        var textButton = textRow.SettingControl.GetChild<ColorPickerButton>(0);
+        var outlineButton = outlineRow.SettingControl.GetChild<ColorPickerButton>(0);
+        textButton.FocusNeighborRight = textButton.GetPathTo(outlineButton);
+        outlineButton.FocusNeighborLeft = outlineButton.GetPathTo(textButton);
     }
 }
