@@ -19,7 +19,7 @@ internal partial class ModifiedCardPreview : Control
 
     private const float CardGap = 16f;
     private readonly List<NCard> _cards = [];
-    private (string Text, string Outline, bool Enabled)? _previousSettings;
+    private (string Text, string Outline, bool Enabled, int Coverage)? _previousSettings;
 
     public ModifiedCardPreview()
     {
@@ -76,7 +76,7 @@ internal partial class ModifiedCardPreview : Control
 
     public override void _Process(double delta)
     {
-        var settings = (Config.HighlightEnchantsColor, Config.HighlightEnchantsOutlineColor, Config.HighlightEnchants);
+        var settings = (Config.HighlightEnchantsColor, Config.HighlightEnchantsOutlineColor, Config.HighlightEnchants, Config.UpgradeAccentCoverage);
         if (_previousSettings == settings)
             return;
 

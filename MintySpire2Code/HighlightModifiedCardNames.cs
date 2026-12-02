@@ -25,14 +25,14 @@ internal static class HighlightModifiedCardNames
     private const string AccentName = "MintyUpgradeAccent";
     
     // Measure height separately for each glyph, from 0 at the top to 1 at the bottom.
-    // Keep the top 40% of the accent fill and outline visible, smoothing the cutoff.
+    // Keep the accent fill and outline above the selected cutoff
     private static readonly ShaderMaterial AccentMaterial = new()
     {
         Shader = new Shader
         {
             Code = """
                 shader_type canvas_item;
-                const float coverage = 0.40; // About how much of the original text the accent covers
+                uniform float coverage;
                 varying float glyph_y;
 
                 void vertex() {
@@ -79,12 +79,13 @@ internal static class HighlightModifiedCardNames
     private static void UpdateAccent(MegaLabel title, bool enabled)
     {
         var accent = title.GetNodeOrNull<Label>(AccentName);
-        if (!enabled)
+        if (!enabled || Config.UpgradeAccentCoverage <= 0)
         {
             accent?.Hide();
             return;
         }
 
+        AccentMaterial.SetShaderParameter("coverage", Config.UpgradeAccentCoverage / 100f);
         if (accent == null)
         {
             accent = new Label

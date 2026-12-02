@@ -41,6 +41,9 @@ public class Config : SimpleModConfig
     [ConfigVisibleIf(nameof(HighlightEnchants))]
     [ConfigColorPicker(EditAlpha = false)]
     public static string HighlightEnchantsOutlineColor { get; set; } = "#6F1F6F"; // dark pink
+    [ConfigVisibleIf(nameof(HighlightEnchants))]
+    [ConfigSlider(0, 90, 5, Format = "{0:0}%")]
+    public static int UpgradeAccentCoverage { get; set; } = 40;
     
     public override void SetupConfigUI(Control optionContainer)
     {

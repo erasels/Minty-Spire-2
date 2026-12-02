@@ -17,6 +17,7 @@
   "MINTYSPIRE2-OUT_OF_COMBAT_REMINDERS.title": "Show out-of-combat reminders (e.g. Foul Potion in shops)",
   "MINTYSPIRE2-HIDE_COMMON_KEYWORD_TOOLTIPS.title": "Hide common keyword tooltips",
   "MINTYSPIRE2-HIGHLIGHT_ENCHANTS.title": "Highlight the name of modified cards",
-  "MINTYSPIRE2-HIGHLIGHT_ENCHANTS_COLOR.title": "Text color",
-  "MINTYSPIRE2-HIGHLIGHT_ENCHANTS_OUTLINE_COLOR.title": "Outline color"
+  "MINTYSPIRE2-HIGHLIGHT_ENCHANTS_COLOR.title": "\t Text color",
+  "MINTYSPIRE2-HIGHLIGHT_ENCHANTS_OUTLINE_COLOR.title": "Outline color",
+  "MINTYSPIRE2-UPGRADE_ACCENT_COVERAGE.title": "\t Upgrade accent coverage"
 }
