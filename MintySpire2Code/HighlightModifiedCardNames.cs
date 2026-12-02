@@ -2,6 +2,7 @@ using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.addons.mega_text;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MintySpire2.MintySpire2Code.config;
@@ -21,13 +22,43 @@ internal static class HighlightModifiedCardNames
     private static Color _highlightColor = new(Config.HighlightEnchantsColor);
     private static Color _highlightOutlineColor = new(Config.HighlightEnchantsOutlineColor);
     private static readonly Dictionary<(CardModel, int), CardModel> UpgradedDefaults = new();
+    private const string AccentName = "MintyUpgradeAccent";
+    
+    // Measure height separately for each glyph, from 0 at the top to 1 at the bottom.
+    // Keep the top 40% of the accent fill and outline visible, smoothing the cutoff.
+    private static readonly ShaderMaterial AccentMaterial = new()
+    {
+        Shader = new Shader
+        {
+            Code = """
+                shader_type canvas_item;
+                const float coverage = 0.40; // About how much of the original text the accent covers
+                varying float glyph_y;
+
+                void vertex() {
+                    // Bottom corners of each glyph quad, including the sixth GLES triangle vertex.
+                    int corner = VERTEX_ID % 6;
+                    glyph_y = (corner == 1 || corner == 2 || corner == 5) ? 1.0 : 0.0;
+                }
+
+                void fragment() {
+                    float edge = max(fwidth(glyph_y), 0.001) * 0.5;
+                    COLOR.a *= 1.0 - smoothstep(coverage - edge, coverage + edge, glyph_y);
+                }
+                """
+        }
+    };
 
     [HarmonyPostfix]
     [HarmonyPatch(nameof(NCard.UpdateTitleLabel))]
     private static void Postfix(NCard __instance, MegaLabel ____titleLabel)
     {
         var card = __instance.Model;
-        if (!Config.HighlightEnchants || card is null || !ShouldHighlight(card)) return;
+        if (!Config.HighlightEnchants || card is null || !ShouldHighlight(card))
+        {
+            ____titleLabel.GetNodeOrNull<Label>(AccentName)?.Hide();
+            return;
+        }
 
         if (_previousColor != Config.HighlightEnchantsColor || _previousOutlineColor != Config.HighlightEnchantsOutlineColor)
         {
@@ -37,15 +68,50 @@ internal static class HighlightModifiedCardNames
             _highlightOutlineColor = new Color(Config.HighlightEnchantsOutlineColor);
         }
 
-        // change title color of modified cards
-        ____titleLabel.AddThemeColorOverride(
-            ThemeConstants.Label.FontColor,
-            _highlightColor);
+        UpdateAccent(____titleLabel, card.IsUpgraded);
+        ____titleLabel.AddThemeColorOverride( ThemeConstants.Label.FontColor, _highlightColor);
 
         // change title outline color of modified cards
-        ____titleLabel.AddThemeColorOverride(
-            ThemeConstants.Label.FontOutlineColor,
-            _highlightOutlineColor);
+        ____titleLabel.AddThemeColorOverride(ThemeConstants.Label.FontOutlineColor, _highlightOutlineColor);
+    }
+
+    // Keep an upgrade label to blend in via shader
+    private static void UpdateAccent(MegaLabel title, bool enabled)
+    {
+        var accent = title.GetNodeOrNull<Label>(AccentName);
+        if (!enabled)
+        {
+            accent?.Hide();
+            return;
+        }
+
+        if (accent == null)
+        {
+            accent = new Label
+            {
+                Name = AccentName,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+                Material = AccentMaterial,
+                AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled
+            };
+            title.AddChild(accent);
+            accent.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+
+            accent.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
+        }
+
+        accent.AddThemeConstantOverride("outline_size", title.GetThemeConstant("outline_size"));
+        accent.AddThemeColorOverride("font_outline_color", new Color(StsColors.green.Darkened(0.55f), _highlightOutlineColor.A));
+        accent.Text = title.Text;
+        accent.TextDirection = title.TextDirection;
+        accent.Language = title.Language;
+        accent.HorizontalAlignment = title.HorizontalAlignment;
+        accent.VerticalAlignment = title.VerticalAlignment;
+        accent.AutowrapMode = title.AutowrapMode;
+        accent.AddThemeFontOverride("font", title.GetThemeFont("font"));
+        accent.AddThemeFontSizeOverride("font_size", title.GetThemeFontSize("font_size"));
+        accent.AddThemeColorOverride("font_color", new Color(StsColors.green, _highlightColor.A));
+        accent.Show();
     }
 
     private static bool ShouldHighlight(CardModel card)
