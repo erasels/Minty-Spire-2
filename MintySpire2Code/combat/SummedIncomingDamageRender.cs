@@ -289,12 +289,15 @@ public static class SummedIncomingDamageRender
 
         // Collect incoming damage from all living monsters.
         var incomingDamage = 0;
-        foreach (var enemy in creature.CombatState.Enemies.Where(enemy => enemy.IsAlive))
+        foreach (var enemy in creature.CombatState.Enemies)
         {
-            foreach (var intent in enemy.Monster.NextMove.Intents)
+            if (enemy is not { IsAlive: true } || enemy.Monster?.NextMove?.Intents is not { } intents)
+                continue;
+
+            foreach (var intent in intents)
             {
-                if (intent.IntentType is IntentType.Attack or IntentType.DeathBlow)
-                    incomingDamage += ((AttackIntent)intent).GetTotalDamage([creature], enemy);
+                if (intent is AttackIntent { IntentType: IntentType.Attack or IntentType.DeathBlow } attack)
+                    incomingDamage += attack.GetTotalDamage([creature], enemy);
             }
         }
 
