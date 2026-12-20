@@ -1,6 +1,7 @@
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Combat;
@@ -63,7 +64,7 @@ public static class CardOverlayRenderer
             return;
         }
 
-        var icons = CardOverlayService.GetActiveIcons(model);
+        var icons = CardOverlayService.GetActiveOverlays(model);
 
         if (icons.Count == 0)
         {
@@ -136,10 +137,32 @@ public static class CardOverlayRenderer
         };
     }
 
-    private static void SetIcon(TextureRect iconRect, Texture2D? texture)
+    private static void SetIcon(TextureRect iconRect, OverlayIcon? icon)
     {
-        iconRect.Texture = texture;
-        iconRect.Visible = texture != null;
+        iconRect.Texture = icon?.Texture;
+        iconRect.Visible = icon != null;
+
+        // Only relics need a separate outline. Power icons already include one.
+        var outline = iconRect.GetNodeOrNull<TextureRect>("Outline");
+        if (outline == null)
+        {
+            if (icon?.Outline == null) return;
+
+            outline = new TextureRect
+            {
+                Name = "Outline",
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                SelfModulate = StsColors.halfTransparentBlack,
+                ShowBehindParent = true,
+            };
+            iconRect.AddChild(outline);
+            outline.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        }
+
+        outline.Texture = icon?.Outline;
+        outline.Visible = icon?.Outline != null;
     }
 
     private static void HideIcons(NHandCardHolder holder)
