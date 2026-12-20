@@ -13,16 +13,17 @@ using MintySpire2.MintySpire2Code.util;
 
 namespace MintySpire2.MintySpire2Code.relicreminders.cardoverlay;
 
+public readonly record struct OverlayIcon(Texture2D Texture, Texture2D? Outline = null);
+
 /// <summary>
 ///     Service for determining which relics/powers should be displayed by the renderer.
-///     Which queries <see cref="GetActiveIcons"/> / <see cref="HasAnyActiveFor"/> and refreshes on
+///     Which queries <see cref="GetActiveOverlays"/> / <see cref="HasAnyActiveFor"/> and refreshes on
 ///     <see cref="OverlaysChanged"/>. Mirrors EndTurnRelicReminderService.
 /// </summary>
 public static class CardOverlayService
 {
     private static readonly Dictionary<Type, Func<RelicModel, CardModel, bool>> _relicRules = new();
     private static readonly Dictionary<Type, Func<PowerModel, CardModel, bool>> _powerRules = new();
-    private static readonly List<Texture2D> _scratch = new(4);
 
     static CardOverlayService()
     {
@@ -51,39 +52,45 @@ public static class CardOverlayService
     }
 
     public static List<Texture2D> GetActiveIcons(CardModel card)
+        => GetActiveOverlays(card).Select(icon => icon.Texture).ToList();
+
+    public static List<OverlayIcon> GetActiveOverlays(CardModel card)
     {
-        var icons = new List<Texture2D>(4);
-        if (!Config.CardOverlayReminders) return icons;
+        var icons = new List<OverlayIcon>(4);
         CollectActiveIcons(card, icons);
         return icons;
     }
 
-    public static bool HasAnyActiveFor(CardModel card)
+    public static bool HasAnyActiveFor(CardModel card) => CollectActiveIcons(card, null);
+
+    // Glow checks only need the first match and should not load any textures.
+    private static bool CollectActiveIcons(CardModel card, List<OverlayIcon>? icons)
     {
         if (!Config.CardOverlayReminders) return false;
-        CollectActiveIcons(card, _scratch);
-        return _scratch.Count > 0;
-    }
-
-    private static void CollectActiveIcons(CardModel card, List<Texture2D> icons)
-    {
-        icons.Clear();
 
         var me = LocalContext.GetMe(RunManager.Instance?.State);
-        if (me == null) return;
+        if (me == null) return false;
 
         foreach (var relic in me.Relics)
         {
             if (Wiz.IsDisabled(relic)) continue;
             if (_relicRules.TryGetValue(relic.GetType(), out var rule) && rule(relic, card))
-                icons.Add(relic.Icon);
+            {
+                if (icons == null) return true;
+                icons.Add(new OverlayIcon(relic.Icon, relic.IconOutline));
+            }
         }
 
         foreach (var power in me.Creature.Powers)
         {
             if (_powerRules.TryGetValue(power.GetType(), out var rule) && rule(power, card))
-                icons.Add(power.Icon);
+            {
+                if (icons == null) return true;
+                icons.Add(new OverlayIcon(power.Icon));
+            }
         }
+
+        return icons?.Count > 0;
     }
 
     private static bool ShouldShowGalacticDust(GalacticDust gd, CardModel card)
