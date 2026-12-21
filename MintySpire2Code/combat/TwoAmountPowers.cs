@@ -10,12 +10,10 @@ using MegaCrit.Sts2.Core.Combat.History.Entries;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
-using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes.Combat;
-using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
 using MintySpire2.MintySpire2Code.util;
 
@@ -32,6 +30,10 @@ static class TwoAmountPowers
 
     private static bool Handles(PowerModel? power) => power != null && power is not IHasSecondAmount && DisplaySecondAmount.ContainsKey(power.GetType());
 
+    // Keep owner-side effects like Debilitate without simulating friendly fire.
+    private static Creature? GetLocalOpponent(Creature owner) =>
+        owner.IsEnemy ? LocalContext.GetMe(owner.CombatState)?.Creature : null;
+
     private static readonly Dictionary<Type, Func<PowerModel, Amount2Data>> DisplaySecondAmount = new()
     {
         { typeof(PanachePower), power => power.Amount },
@@ -44,7 +46,7 @@ static class TwoAmountPowers
                 // Displays X/5 as amount2 where X is cards played this turn
                 var cardCount = CombatManager.Instance.History.CardPlaysFinished.Count(c =>
                     c.HappenedThisTurn(power.CombatState) &&
-                    c.CardPlay.Card.Owner == power.Owner.Player);
+                    c.CardPlay.Player == power.Owner.Player);
                 var threshold = power.DynamicVars[PaleBlueDotPower.cardPlayThresholdKey].IntValue;
                 return $"{cardCount}/{threshold}";
             }
@@ -53,8 +55,7 @@ static class TwoAmountPowers
             typeof(VulnerablePower), power =>
             {
                 // Displays Vulnerable's % increase if it's not 50%
-                var player = LocalContext.GetMe(RunManager.Instance.State);
-                var mult = power.ModifyDamageMultiplicative(power.Owner, 1M, ValueProp.Move, player?.Creature, null, null);
+                var mult = power.ModifyDamageMultiplicative(power.Owner, 1M, ValueProp.Move, GetLocalOpponent(power.Owner), null, null);
                 if (mult != power.DynamicVars[VulnerablePower._damageIncrease].BaseValue)
                 {
                     mult = (mult - 1M) * 100M;
@@ -70,8 +71,7 @@ static class TwoAmountPowers
             typeof(WeakPower), power =>
             {
                 // Displays Weak's % decrease if it's not 25%
-                var player = LocalContext.GetMe(RunManager.Instance.State);
-                var mult = power.ModifyDamageMultiplicative(player?.Creature, 1M, ValueProp.Move, power.Owner, null, null);
+                var mult = power.ModifyDamageMultiplicative(GetLocalOpponent(power.Owner), 1M, ValueProp.Move, power.Owner, null, null);
                 if (mult != power.DynamicVars[WeakPower._damageDecrease].BaseValue)
                 {
                     mult = (1M - mult) * 100M;
@@ -102,10 +102,12 @@ static class TwoAmountPowers
             typeof(UnmovablePower), power =>
             {
                 var usesLeft = power.Amount - CombatManager.Instance.History.Entries.OfType<BlockGainedEntry>()
-                    .Count(e =>
+                    .Where(e =>
                         e.HappenedThisTurn(power.CombatState)
                         && e.CardPlay != null && e.CardPlay.Player.Creature == power.Owner
-                        && e.Props.IsCardOrMonsterMove());
+                        && e.Props.IsCardOrMonsterMove())
+                    .DistinctBy(e => e.CardPlay)
+                    .Count();
                 return new Amount2Data(amount1: $"{Math.Max(0, usesLeft)}/{power.DisplayAmount}");
             }
         },
@@ -213,6 +215,7 @@ static class TwoAmountPowers
                 // Juggling increments the counter before its first await
                 typeof(JugglingPower).Method(nameof(JugglingPower.BeforeCardPlayed)),
                 typeof(JugglingPower).Method(nameof(JugglingPower.AfterSideTurnEnd)),
+                typeof(TheBombPower).Method(nameof(TheBombPower.SetDamage)),
                 typeof(ToricToughnessPower).Method(nameof(ToricToughnessPower.SetBlock)),
                 typeof(InfernoPower).Method(nameof(InfernoPower.IncrementSelfDamage)),
                 typeof(CrimsonMantlePower).Method(nameof(CrimsonMantlePower.IncrementSelfDamage)),
