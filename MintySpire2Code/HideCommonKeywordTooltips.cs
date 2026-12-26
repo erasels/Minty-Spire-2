@@ -55,6 +55,14 @@ public static class HideCommonKeywordTooltips
 
     private static bool IsCommon(string id)
     {
-        return !string.IsNullOrEmpty(id) && _commonIdMarkers.Any(marker => id.Contains(marker, StringComparison.OrdinalIgnoreCase));
+        if (string.IsNullOrEmpty(id)) return false;
+
+        foreach (var marker in _commonIdMarkers)
+        {
+            if (id.Contains(marker, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
     }
 }
